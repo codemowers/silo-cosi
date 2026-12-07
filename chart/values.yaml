@@ -1,0 +1,23 @@
+image: silo-cosi:latest
+imagePullPolicy: IfNotPresent
+imagePullSecrets: []
+replicaCount: 1
+# Disable if the same pinned upstream COSI controller is already installed.
+cosiController: true
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+nodeSelector: {}
+tolerations: []
+# Enable in namespaces with default-deny policies. Supply backend/DNS egress rules.
+# On Cilium, the chart also permits Kubernetes API access and node health probes.
+networkPolicy:
+  enabled: false
+  egress: []
+# Optional platform-owned classes. The same names can target different regional endpoints.
+bucketClasses: {}
+bucketAccessClasses:
+  standard: {}

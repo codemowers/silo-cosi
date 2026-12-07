@@ -1,0 +1,11 @@
+# Keep credentials in a Secret created separately in the driver's release namespace.
+bucketClasses:
+  standard:
+    deletionPolicy: Retain
+    parameters:
+      endpoint: https://s3.example.ee
+      region: eu-tallinn-1
+      adminSecretName: silo-admin
+      # Optional; defaults to endpoint. Must expose the same SILO installation.
+      # clientEndpoint: https://s3.apps.example.ee
+      # versioning: "true"

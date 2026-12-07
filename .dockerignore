@@ -1,0 +1,9 @@
+# Send only the inputs needed by the Dockerfile.
+**
+!Dockerfile
+!go.mod
+!go.sum
+!cmd/
+!cmd/**
+!internal/
+!internal/**

@@ -1,0 +1,3 @@
+# Installation-specific values must not be distributed in chart archives.
+values.local.yaml
+*.tgz

@@ -1,0 +1,45 @@
+apiVersion: skaffold/v4beta11
+kind: Config
+metadata:
+  name: silo-cosi
+build:
+  platforms:
+    - linux/amd64
+  local:
+    push: true
+    useDockerCLI: true
+    useBuildkit: true
+  tagPolicy:
+    inputDigest: {}
+  artifacts:
+    - image: silo-cosi
+      context: .
+      docker:
+        dockerfile: Dockerfile
+        cliFlags:
+          - --output=type=image,oci-mediatypes=true
+          - --provenance=false
+          - --sbom=false
+deploy:
+  helm:
+    flags:
+      upgrade:
+        - --reset-values
+    hooks:
+      before:
+        - host:
+            command:
+              - sh
+              - -c
+              - kubectl --context "$SKAFFOLD_KUBE_CONTEXT" apply --server-side -f chart/crds/
+    releases:
+      - name: silo-cosi
+        namespace: minio
+        createNamespace: true
+        wait: true
+        chartPath: chart
+        skipBuildDependencies: true
+        valuesFiles:
+          - chart/values.local.yaml
+        setValueTemplates:
+          image: "{{.IMAGE_FULLY_QUALIFIED_silo_cosi}}"

@@ -1,0 +1,53 @@
+name: Test, build and publish
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Unit tests and static build
+        run: |
+          make fmt-check test build
+          sha256sum --check chart/crds.sha256
+          go vet ./...
+      - name: Download pinned integration fixtures
+        run: |
+          mkdir -p .build/server .build/envtest
+          curl --retry 3 -fL https://github.com/pgsty/silo/releases/download/RELEASE.2026-11-12T00-00-00Z/silo_20261112000000.0.0_linux_amd64.tar.gz -o .build/silo-server.tar.gz
+          echo '378adce81515d31d48d8ac9b79effc62980e964c470fb06cc3ee8984786c2f4d  .build/silo-server.tar.gz' | sha256sum -c -
+          tar -xzf .build/silo-server.tar.gz -C .build/server
+          curl --retry 3 -fL https://github.com/kubernetes-sigs/controller-tools/releases/download/envtest-v1.35.0/envtest-v1.35.0-linux-amd64.tar.gz -o .build/envtest.tar.gz
+          tar -xzf .build/envtest.tar.gz -C .build/envtest
+      - name: Real SILO and Kubernetes integration
+        run: make integration
+
+  image:
+    needs: test
+    uses: codemowers/workflows/.github/workflows/oci-image.yaml@v2.2.0
+    permissions:
+      contents: read
+      packages: write
+    with:
+      image: silo-cosi
+
+  chart:
+    needs: image
+    uses: codemowers/workflows/.github/workflows/helm-chart.yaml@v2.2.0
+    permissions:
+      contents: read
+      packages: write
+    with:
+      images: silo-cosi
+      registry-key: ''
+      template-args: |
+        --set replicaCount=2
+        --set networkPolicy.enabled=true
+        --set networkPolicy.enabled=true --api-versions cilium.io/v2/CiliumNetworkPolicy

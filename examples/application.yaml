@@ -1,0 +1,36 @@
+apiVersion: objectstorage.k8s.io/v1alpha2
+kind: BucketClaim
+metadata:
+  name: uploads
+spec:
+  bucketClassName: standard
+  protocols:
+    - S3
+---
+apiVersion: objectstorage.k8s.io/v1alpha2
+kind: BucketAccess
+metadata:
+  name: uploads-writer
+spec:
+  bucketAccessClassName: standard
+  protocol: S3
+  bucketClaims:
+    - bucketClaimName: uploads
+      accessModes:
+        objectData: ReadWrite
+        objectMetadata: ReadWrite
+      accessSecretName: uploads-s3
+---
+apiVersion: objectstorage.k8s.io/v1alpha2
+kind: BucketAccess
+metadata:
+  name: uploads-reader
+spec:
+  bucketAccessClassName: standard
+  protocol: S3
+  bucketClaims:
+    - bucketClaimName: uploads
+      accessModes:
+        objectData: ReadOnly
+        objectMetadata: ReadOnly
+      accessSecretName: uploads-reader-s3

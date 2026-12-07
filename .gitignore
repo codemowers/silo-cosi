@@ -1,0 +1,7 @@
+.build/
+skaffold.env
+chart/values.local.yaml
+AGENTS.local.md
+.agents/
+.aws/
+.codex/
