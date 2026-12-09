@@ -4,3 +4,7 @@ description: COSI provisioning for existing PGSTY SILO and MinIO installations
 type: application
 version: 0.1.0
 kubeVersion: ">=1.35.0-0"
+dependencies:
+  - name: cosi-crds
+    version: 0.1.0
+    condition: crds.install

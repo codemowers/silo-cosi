@@ -1,3 +1,5 @@
+# This standalone installation also runs the shared COSI controller.
+mode: bundled
 # Keep credentials in a Secret created separately in the driver's release namespace.
 bucketClasses:
   standard:

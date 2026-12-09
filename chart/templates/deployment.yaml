@@ -40,7 +40,7 @@ spec:
           imagePullPolicy: {{ .Values.imagePullPolicy }}
           args:
             - --leader-elect=true
-            - --cosi-controller={{ .Values.cosiController }}
+            - --cosi-controller={{ eq .Values.mode "bundled" }}
           env:
             - name: POD_NAMESPACE
               valueFrom:

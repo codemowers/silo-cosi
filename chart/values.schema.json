@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "mode": {
+      "type": "string",
+      "enum": [
+        "driver",
+        "bundled"
+      ]
+    },
+    "crds": {
+      "type": "object",
+      "properties": {
+        "install": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cosiController": {
+      "not": {},
+      "description": "Replaced by mode: driver or bundled"
+    }
+  }
+}

@@ -233,7 +233,7 @@ func testKubernetes(t *testing.T, c Config, admin *corev1.Secret) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	crds, err := filepath.Abs("../../chart/crds")
+	crds, err := filepath.Abs("../../chart/charts/cosi-crds/crds")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: cosi-crds
+version: 0.1.0
+type: application
+description: COSI v1alpha2 CRDs pinned at 561f6cef3082

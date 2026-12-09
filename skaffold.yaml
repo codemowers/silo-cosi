@@ -31,7 +31,7 @@ deploy:
             command:
               - sh
               - -c
-              - kubectl --context "$SKAFFOLD_KUBE_CONTEXT" apply --server-side -f chart/crds/
+              - kubectl --context "$SKAFFOLD_KUBE_CONTEXT" apply --server-side -f chart/charts/cosi-crds/crds/
     releases:
       - name: silo-cosi
         namespace: minio

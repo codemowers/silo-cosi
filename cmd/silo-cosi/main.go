@@ -24,7 +24,7 @@ func run() error {
 	flag.StringVar(&probes, "health-probe-bind-address", ":8081", "Health probe address")
 	flag.StringVar(&metrics, "metrics-bind-address", "0", "Metrics address; 0 disables")
 	flag.BoolVar(&leader, "leader-elect", true, "Enable leader election")
-	flag.BoolVar(&cosiController, "cosi-controller", true, "Run the pinned upstream COSI claim/access controllers; disable if installed separately")
+	flag.BoolVar(&cosiController, "cosi-controller", false, "Run the pinned upstream COSI claim/access controllers; disable if installed separately")
 	opts := zap.Options{}
 	opts.BindFlags(flag.CommandLine)
 	flag.Parse()

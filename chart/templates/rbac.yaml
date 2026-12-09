@@ -11,6 +11,7 @@ rules:
   - apiGroups:
       - objectstorage.k8s.io
     resources:
+      - bucketclaims
       - bucketclasses
       - bucketaccessclasses
     verbs:
@@ -21,13 +22,19 @@ rules:
       - objectstorage.k8s.io
     resources:
       - buckets
+      {{- if eq .Values.mode "bundled" }}
       - bucketclaims
+      {{- end }}
       - bucketaccesses
       - buckets/status
+      {{- if eq .Values.mode "bundled" }}
       - bucketclaims/status
+      {{- end }}
       - bucketaccesses/status
       - buckets/finalizers
+      {{- if eq .Values.mode "bundled" }}
       - bucketclaims/finalizers
+      {{- end }}
       - bucketaccesses/finalizers
     verbs:
       - get

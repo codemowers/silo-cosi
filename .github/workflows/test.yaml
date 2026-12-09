@@ -1,15 +1,24 @@
 name: Test, build and publish
 on:
   push:
+    branches: [master]
+    tags: ['v*']
   pull_request:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+        with:
+          version: v3.22.1
+      - run: python3 scripts/check-chart.py
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
@@ -48,6 +57,7 @@ jobs:
       images: silo-cosi
       registry-key: ''
       template-args: |
+        --set mode=bundled --set crds.install=true --include-crds
         --set replicaCount=2
         --set networkPolicy.enabled=true
         --set networkPolicy.enabled=true --api-versions cilium.io/v2/CiliumNetworkPolicy

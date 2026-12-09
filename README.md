@@ -20,11 +20,9 @@ BucketAccess ──────┘ → restricted SILO service account
                     → application credentials Secret
 ```
 
-The binary includes the upstream COSI claim and access initialization controllers
-pinned at `561f6cef30820bdcd11dac619c154268053f642c`. The matching CRDs are in
-`chart/crds`. There is no gRPC sidecar. Run one installation per Kubernetes cluster;
-replicas of the same installation use leader election. If a compatible global COSI
-controller already runs, set `cosiController: false` to disable the bundled one.
+The binary links the pinned COSI v1alpha2 claim/access initialization controllers.
+They are opt-in with `mode: bundled`; the default `mode: driver` uses an external
+controller. There is no gRPC sidecar. Replicas use leader election.
 
 In a namespace with default-deny networking, enable `networkPolicy.enabled` and
 configure `networkPolicy.egress` for DNS and the selected SILO endpoint. If Cilium's
@@ -37,6 +35,75 @@ The S3 implementation is **PGSTY's `silo-go/v7 v7.3.1`**, selected through a Go
 `madmin-go/v3 v3.0.110`, the same admin SDK required by PGSTY's `mc` fork. This
 project does not link the SILO server or invoke the `mc` CLI. The driver is licensed
 under AGPLv3; dependency provenance is recorded below and in `go.sum`.
+
+## Deployment modes
+
+Both Codemowers SILO and Ceph charts use `mode: driver` (default) or
+`mode: bundled`. Helm rejects other modes. `bundled` runs the cluster-wide COSI
+claim/access initialization controllers in the same process as the driver.
+`driver` runs only the backend-specific reconcilers and requires an existing COSI
+controller. There is one container in either mode, not a second controller Pod.
+
+All components and CRDs are pinned to COSI v1alpha2 commit
+`561f6cef30820bdcd11dac619c154268053f642c`. The Ceph migration builds on
+[upstream PR #53](https://github.com/ceph/ceph-cosi/pull/53), updated to this revision.
+The Codemowers COSI fork's `codemowers/release-0.2` fixes target v1alpha1 and are
+**not included**: that branch cannot serve these v1alpha2 drivers. Port and test
+those fixes before replacing this common pin; update both drivers together.
+
+Install exactly one cluster-wide controller: either a standalone controller or
+one bundled driver. When running SILO and Ceph together, use a standalone
+controller with both in driver mode, or bundle the controller in one driver and
+leave the other in driver mode. Their leader-election locks are independent;
+enabling bundled mode in both releases does not coordinate them.
+
+CRD installation is independent of mode. `crds.install: false` is the default.
+The optional `cosi-crds` subchart installs the five standard CRDs once per cluster.
+Helm preserves these on uninstall and does not upgrade existing CRDs. Administrators
+must apply CRD upgrades explicitly, after reviewing API compatibility. Do not apply
+these CRDs over a v1alpha1 installation as a migration strategy.
+
+### Driver only
+
+With the matching v1alpha2 controller and CRDs already installed:
+
+```sh
+helm upgrade --install silo-cosi ./chart --namespace minio --create-namespace \
+  --set image=YOUR_BUILT_IMAGE --set mode=driver -f values.yaml
+```
+
+### Controller and driver installed separately
+
+Build the standalone controller from the exact same source revision (the source
+manifest's default image can lag behind its code):
+
+```sh
+git clone https://github.com/kubernetes-sigs/container-object-storage-interface.git cosi
+git -C cosi checkout 561f6cef30820bdcd11dac619c154268053f642c
+docker build -f cosi/controller/Dockerfile -t YOUR_CONTROLLER_IMAGE cosi
+docker push YOUR_CONTROLLER_IMAGE
+kubectl apply --server-side -f chart/charts/cosi-crds/crds/
+(cd cosi/controller && kustomize edit set image \
+  gcr.io/k8s-staging-sig-storage/objectstorage-controller=YOUR_CONTROLLER_IMAGE)
+kubectl apply -k cosi/controller
+helm upgrade --install silo-cosi ./chart --namespace minio --create-namespace \
+  --set image=YOUR_BUILT_IMAGE --set mode=driver -f values.yaml
+```
+
+### Bundled controller and driver (2-in-1)
+
+For a cluster without a COSI controller:
+
+```sh
+helm upgrade --install silo-cosi ./chart --namespace minio --create-namespace \
+  --set image=YOUR_BUILT_IMAGE --set mode=bundled --set crds.install=true -f values.yaml
+```
+
+If the CRDs are already managed by the platform, omit `--set crds.install=true`.
+When switching to an external controller, stop the bundled controller before
+starting the external one. When switching the other way, stop the external
+controller first. Existing claims and buckets remain; reconciliation pauses during
+that handover.
 
 ## Deploy with registryless
 
@@ -98,11 +165,15 @@ The Skaffold pre-deploy hook applies the pinned CRDs server-side, including upda
 Helm alone only installs CRDs on first installation. For a plain Helm deployment:
 
 ```sh
-kubectl --context YOUR_CONTEXT apply --server-side -f chart/crds/
+kubectl --context YOUR_CONTEXT apply --server-side -f chart/charts/cosi-crds/crds/
 helm --kube-context YOUR_CONTEXT upgrade --install silo-cosi ./chart \
   --namespace minio --create-namespace \
-  --set image=YOUR_BUILT_IMAGE -f chart/values.local.yaml
+  --set image=YOUR_BUILT_IMAGE --set mode=bundled -f chart/values.local.yaml
 ```
+
+The former `cosiController` chart value has been replaced by `mode`; remove it
+from existing values files and explicitly choose `mode: bundled` to preserve an
+existing combined installation. The binary still accepts `--cosi-controller`.
 
 ## Regional classes
 
@@ -279,7 +350,7 @@ This project uses:
   (AGPL-3.0), matching PGSTY mcli's admin SDK dependency.
 - [Kubernetes SIG Storage COSI](https://github.com/kubernetes-sigs/container-object-storage-interface/tree/561f6cef30820bdcd11dac619c154268053f642c)
   (Apache-2.0), pinned at `561f6cef30820bdcd11dac619c154268053f642c`.
-  Matching CRDs are redistributed unmodified in `chart/crds`; upstream controllers
+  Matching CRDs are redistributed unmodified in `chart/charts/cosi-crds/crds`; upstream controllers
   are linked through Go modules.
 
 PGSTY SILO and MinIO are independent projects. Names identify compatibility targets;

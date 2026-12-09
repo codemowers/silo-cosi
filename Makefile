@@ -22,6 +22,7 @@ fmt-check:
 check: fmt-check test
 	sha256sum --check chart/crds.sha256
 	go vet ./...
+	python3 scripts/check-chart.py
 	helm lint chart
 	helm template silo-cosi chart --namespace minio > .build/rendered.yaml
 	skaffold diagnose --yaml-only > .build/skaffold-resolved.yaml
