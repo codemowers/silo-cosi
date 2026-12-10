@@ -45,11 +45,10 @@ claim/access initialization controllers in the same process as the driver.
 controller. There is one container in either mode, not a second controller Pod.
 
 All components and CRDs are pinned to COSI v1alpha2 commit
-`561f6cef30820bdcd11dac619c154268053f642c`. The Ceph migration builds on
+`433b5d98d85d3239163b73861345d7a2dc93833f`. The Ceph migration builds on
 [upstream PR #53](https://github.com/ceph/ceph-cosi/pull/53), updated to this revision.
-The Codemowers COSI fork's `codemowers/release-0.2` fixes target v1alpha1 and are
-**not included**: that branch cannot serve these v1alpha2 drivers. Port and test
-those fixes before replacing this common pin; update both drivers together.
+Only COSI v1alpha2 is supported. Keep both drivers and their CRDs on the same
+upstream revision.
 
 Install exactly one cluster-wide controller: either a standalone controller or
 one bundled driver. When running SILO and Ceph together, use a standalone
@@ -79,7 +78,7 @@ manifest's default image can lag behind its code):
 
 ```sh
 git clone https://github.com/kubernetes-sigs/container-object-storage-interface.git cosi
-git -C cosi checkout 561f6cef30820bdcd11dac619c154268053f642c
+git -C cosi checkout 433b5d98d85d3239163b73861345d7a2dc93833f
 docker build -f cosi/controller/Dockerfile -t YOUR_CONTROLLER_IMAGE cosi
 docker push YOUR_CONTROLLER_IMAGE
 kubectl apply --server-side -f chart/charts/cosi-crds/crds/
@@ -170,10 +169,6 @@ helm --kube-context YOUR_CONTEXT upgrade --install silo-cosi ./chart \
   --namespace minio --create-namespace \
   --set image=YOUR_BUILT_IMAGE --set mode=bundled -f chart/values.local.yaml
 ```
-
-The former `cosiController` chart value has been replaced by `mode`; remove it
-from existing values files and explicitly choose `mode: bundled` to preserve an
-existing combined installation. The binary still accepts `--cosi-controller`.
 
 ## Regional classes
 
@@ -334,7 +329,7 @@ after `go test -tags=integration ./internal/driver -args`.
 ## CI and releases
 
 GitHub Actions runs tests and builds using the reusable
-[`codemowers/workflows`](https://github.com/codemowers/workflows/tree/v2.2.0)
+[`codemowers/workflows`](https://github.com/codemowers/workflows/tree/v2.3.0)
 workflows. Images are built and scanned for linux/amd64 and linux/arm64, and the
 Helm chart is validated. Pushing a `vMAJOR.MINOR.PATCH[-PRERELEASE]` tag publishes
 the image to `ghcr.io/codemowers/silo-cosi` and the chart to
@@ -348,8 +343,8 @@ This project uses:
   (Apache-2.0), replacing `github.com/minio/minio-go/v7`.
 - [MinIO madmin-go v3.0.110](https://github.com/minio/madmin-go/tree/v3.0.110)
   (AGPL-3.0), matching PGSTY mcli's admin SDK dependency.
-- [Kubernetes SIG Storage COSI](https://github.com/kubernetes-sigs/container-object-storage-interface/tree/561f6cef30820bdcd11dac619c154268053f642c)
-  (Apache-2.0), pinned at `561f6cef30820bdcd11dac619c154268053f642c`.
+- [Kubernetes SIG Storage COSI](https://github.com/kubernetes-sigs/container-object-storage-interface/tree/433b5d98d85d3239163b73861345d7a2dc93833f)
+  (Apache-2.0), pinned at `433b5d98d85d3239163b73861345d7a2dc93833f`.
   Matching CRDs are redistributed unmodified in `chart/charts/cosi-crds/crds`; upstream controllers
   are linked through Go modules.
 
